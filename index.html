@@ -64,6 +64,10 @@ svg.sym{width:52px;height:52px;margin-top:25px}
 #wall{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center;display:none}
 #paper{position:absolute;left:66px;top:42px;padding:10px 20px;border-radius:30px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.3);font-size:18px;z-index:1}
 #paper.on{background:#fff;color:#111;border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.7)}
+/* speed: no blur, heavy shadows or animated layout on the TV */
+*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:none!important}
+.glass,.panel.open,.tile{box-shadow:none}
+.tile.on{box-shadow:0 0 14px rgba(255,255,255,.7)}
 </style>
 </head>
 <body>
@@ -72,7 +76,7 @@ svg.sym{width:52px;height:52px;margin-top:25px}
 <div id="paper">Wallpaper</div>
 <header><div id="time"></div><div id="date"></div></header>
 <div id="panels"></div>
-<div id="ver">v12</div>
+<div id="ver">v13</div>
 <div class="overlay" id="all"><h2>All apps</h2><div class="glass" id="close">Close</div><div id="grid"></div></div>
 <div class="overlay" id="night"><div id="big"></div><p>Press OK or Back to return</p></div>
 <script>
@@ -289,15 +293,18 @@ var painters = [
 // Wallpapers: the glow, three built-in scenes, then wall1.jpg to wall8.jpg from the same folder.
 var walls = [{name:'Glow', url:''}];
 [['Sunset', 0], ['Waves', 1], ['Earth', 3]].forEach(function (w) {
-  var cv = document.createElement('canvas');
-  cv.width = 1280; cv.height = 720;
-  painters[w[1]](cv.getContext('2d'));
-  walls.push({name:w[0], url:cv.toDataURL('image/jpeg', .9)});
+  walls.push({name:w[0], paint:w[1]});
 });
 var wall = 0, onPaper = false, saved = null;
 try { saved = localStorage.getItem('olaWall'); } catch (e) {}
 function setWall(i) {
   wall = i;
+  if (walls[i].paint !== undefined && !walls[i].url) {
+    var cv = document.createElement('canvas');
+    cv.width = 1280; cv.height = 720;
+    painters[walls[i].paint](cv.getContext('2d'));
+    walls[i].url = cv.toDataURL('image/jpeg', .85);
+  }
   var box = $('wall');
   box.style.display = walls[i].url ? 'block' : 'none';
   if (walls[i].url) box.style.backgroundImage = 'linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)), url("' + walls[i].url + '")';
@@ -331,6 +338,9 @@ $('paper').onmousemove = function () { focusPaper(true); };
 setWall(0);
 restore();
 findPhotos(1);
+// show which app-launch functions the TV gives an installed app
+var found = Object.getOwnPropertyNames(window).filter(function (n) { return /^(Hisense|HiUtils|vowOS)/i.test(n) && /launch|start|app/i.test(n); });
+$('ver').textContent = 'v13 | TV functions: ' + (found.length ? found.join(', ') : 'none');
 tick();
 setInterval(tick, 1000);
 var WIFI = '<svg viewBox="0 0 24 24"><path d="M2 8.5C8 3 16 3 22 8.5M5.5 12.5C9.5 9 14.500 9 18.500 12.500M9 16C11 14.500 13 14.500 15 16M12 19.500h.01"/></svg>';
